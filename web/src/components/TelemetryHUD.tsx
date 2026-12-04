@@ -1,10 +1,25 @@
+import { useState } from 'react';
 import type { AirCanvasEngine, EngineSnapshot } from '../engine/engine';
 import { GestureClassifier, type Backend } from '../ml/onnxClassifier';
-import { useState } from 'react';
 
 interface MetricItem {
   label: string;
   value: string;
+}
+
+interface TelemetryHUDProps {
+  engine: AirCanvasEngine | null;
+  snap: EngineSnapshot;
+}
+
+export function TelemetryHUD({ engine, snap }: TelemetryHUDProps) {
+  return (
+    <section className="panel telemetry" aria-labelledby="telemetry-title">
+      <h2 id="telemetry-title">On this device</h2>
+      <MetricsList snap={snap} />
+      <BackendSelector engine={engine} snap={snap} />
+    </section>
+  );
 }
 
 function getTelemetryMetrics(snap: EngineSnapshot): MetricItem[] {
@@ -61,12 +76,7 @@ function MetricsList({ snap }: { snap: EngineSnapshot }) {
   );
 }
 
-interface BackendSelectorProps {
-  engine: AirCanvasEngine | null;
-  snap: EngineSnapshot;
-}
-
-function BackendSelector({ engine, snap }: BackendSelectorProps) {
+function BackendSelector({ engine, snap }: TelemetryHUDProps) {
   const webgpu = GestureClassifier.webgpuAvailable();
   const [pending, setPending] = useState<Backend | null>(null);
   const shown = pending ?? snap.backend;
@@ -92,12 +102,3 @@ function BackendSelector({ engine, snap }: BackendSelectorProps) {
   );
 }
 
-export function TelemetryHUD({ engine, snap }: { engine: AirCanvasEngine | null; snap: EngineSnapshot }) {
-  return (
-    <section className="panel telemetry" aria-labelledby="telemetry-title">
-      <h2 id="telemetry-title">On this device</h2>
-      <MetricsList snap={snap} />
-      <BackendSelector engine={engine} snap={snap} />
-    </section>
-  );
-}

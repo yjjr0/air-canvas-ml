@@ -1,39 +1,42 @@
-import type { AirCanvasEngine, EngineSnapshot } from '../engine/engine';
 import { BRUSH, INKS } from '../config';
+import type { AirCanvasEngine, EngineSnapshot } from '../engine/engine';
 
-export function Toolbar({ engine, snap }: { engine: AirCanvasEngine | null; snap: EngineSnapshot }) {
-  const live = snap.mode === 'camera';
+interface ToolbarProps {
+  engine: AirCanvasEngine | null;
+  snap: EngineSnapshot;
+}
 
+export function Toolbar({ engine, snap }: ToolbarProps) {
   return (
     <div className="toolbar" role="toolbar" aria-label="Drawing tools">
       <InkSelector engine={engine} snap={snap} />
       <BrushSelector engine={engine} snap={snap} />
-      <ToolGroup engine={engine} snap={snap} live={live} />
+      <ToolGroup engine={engine} snap={snap} />
     </div>
   );
 }
 
-function InkSelector({ engine, snap }: { engine: AirCanvasEngine | null; snap: EngineSnapshot }) {
+function InkSelector({ engine, snap }: ToolbarProps) {
   return (
     <div className="inks" role="radiogroup" aria-label="Ink">
-        {INKS.map((ink, i) => (
-          <button
-            key={ink.id}
-            type="button"
-            role="radio"
-            aria-checked={snap.inkIndex === i}
-            aria-label={ink.name}
-            title={ink.name}
-            className="ink"
-            style={{ '--ink': ink.color } as React.CSSProperties}
-            onClick={() => engine?.setInk(i)}
-          />
-        ))}
-      </div>
+      {INKS.map((ink, i) => (
+        <button
+          key={ink.id}
+          type="button"
+          role="radio"
+          aria-checked={snap.inkIndex === i}
+          aria-label={ink.name}
+          title={ink.name}
+          className="ink"
+          style={{ '--ink': ink.color } as React.CSSProperties}
+          onClick={() => engine?.setInk(i)}
+        />
+      ))}
+    </div>
   );
 }
 
-function BrushSelector({ engine, snap }: { engine: AirCanvasEngine | null; snap: EngineSnapshot }) {
+function BrushSelector({ engine, snap }: ToolbarProps) {
   return (
     <label className="brush">
       <span>Brush</span>
@@ -49,7 +52,9 @@ function BrushSelector({ engine, snap }: { engine: AirCanvasEngine | null; snap:
   );
 }
 
-function ToolGroup({ engine, snap, live }: { engine: AirCanvasEngine | null; snap: EngineSnapshot; live: boolean }) {
+function ToolGroup({ engine, snap}: ToolbarProps) {
+  const live = snap.mode === 'camera';
+
   return (
     <>
       <div className="tool-group">
@@ -79,4 +84,4 @@ function ToolGroup({ engine, snap, live }: { engine: AirCanvasEngine | null; sna
       </div>
     </>
   );
-}   
+}

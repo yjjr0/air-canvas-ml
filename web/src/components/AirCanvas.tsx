@@ -1,7 +1,7 @@
-import type { AirCanvasEngine, EngineSnapshot } from '../engine/engine';
+import type { RefObject } from 'react';
 import { GESTURES, type BaseLabel } from '../config';
 import Maybe from '../maybe';
-import type { RefObject } from 'react';
+import type { AirCanvasEngine, EngineSnapshot } from '../engine/engine';
 
 export interface StageRefs {
   video: RefObject<HTMLVideoElement | null>;
@@ -9,7 +9,7 @@ export interface StageRefs {
   overlay: RefObject<HTMLCanvasElement | null>;
 }
 
-interface Props {
+interface AirCanvasProps {
   engine: AirCanvasEngine | null;
   snap: EngineSnapshot;
   reducedMotion: boolean;
@@ -19,27 +19,10 @@ interface Props {
 type StageCtaProps = {
   engine: AirCanvasEngine | null;
   snap: EngineSnapshot;
-  live: boolean;
-  busy: boolean;
   reducedMotion: boolean;
 };
 
-export function AirCanvas({ engine, snap, reducedMotion, refs }: Props) {
-  const live = snap.mode === 'camera';
-  const busy = snap.mode === 'loading' || snap.mode === 'camera-starting';
-  
-  const SOURCE_TEXT = new Map<EngineSnapshot['mode'], (snap: EngineSnapshot) => string>([
-    ['demo', () => 'Live Demo'],
-    ['camera', (snap) => (snap.handPresent ? 'Tracking your hand' : 'Hold one hand up to the camera')],
-    ['camera-starting', () => 'Starting the camera'],
-    ['loading', () => 'Loading'],
-  ]);
-
-  const sourceText = (snap: EngineSnapshot): string =>
-    Maybe.of(SOURCE_TEXT.get(snap.mode))
-      .map((format) => format(snap))
-      .orElseGet('Paused');
-
+export function AirCanvas({ engine, snap, reducedMotion, refs }: AirCanvasProps) {
   return (
     <div
       className="stage"
@@ -52,31 +35,36 @@ export function AirCanvas({ engine, snap, reducedMotion, refs }: Props) {
       <span className="viewfinder" aria-hidden="true" />
 
       <div className="stage-status">
-        <p className="source">{sourceText(snap)}</p>
+        <SourceText snap={snap} />
         <ActiveGesture snap={snap} />
       </div>
 
-      {snap.toast && (
-        <p key={snap.toast.id} className="toast" role="status">
-          {snap.toast.text}
-        </p>
-      )}
-      
+      <ToastBanner snap={snap} />
       <StageCta
         engine={engine}
         snap={snap}
-        live={live}
-        busy={busy}
         reducedMotion={reducedMotion}
       />
-
-      {snap.error && (
-        <p className="stage-error" role="alert">
-          {snap.error}
-        </p>
-      )}
+      <ErrorBanner snap={snap} />
     </div>
   );
+}
+
+function SourceText({ snap }: { snap: EngineSnapshot }) {
+  const SOURCE_TEXT = new Map<EngineSnapshot['mode'], (snap: EngineSnapshot) => string>([
+    ['demo', () => 'Live Demo'],
+    ['camera', (snap) => (snap.handPresent ? 'Tracking your hand' : 'Hold one hand up to the camera')],
+    ['camera-starting', () => 'Starting the camera'],
+    ['loading', () => 'Loading'],
+  ]);
+
+  const text = Maybe.of(SOURCE_TEXT.get(snap.mode))
+    .map((format) => format(snap))
+    .orElseGet('Paused');
+      
+  return (
+    <p className="source">{text}</p>
+  );  
 }
 
 function ActiveGesture({ snap }: { snap: EngineSnapshot }) {
@@ -104,7 +92,21 @@ function ActiveGesture({ snap }: { snap: EngineSnapshot }) {
   );
 }
 
-function StageCta({ engine, snap, live, busy, reducedMotion }: StageCtaProps) {
+function ToastBanner({ snap }: { snap: EngineSnapshot }) {
+  return (
+    <>
+      {snap.toast && (
+        <p key={snap.toast.id} className="toast" role="status">
+          {snap.toast.text}
+        </p>
+      )}
+    </>);
+}
+
+function StageCta({ engine, snap, reducedMotion }: StageCtaProps) {
+  const live = snap.mode === 'camera';
+  const busy = snap.mode === 'loading' || snap.mode === 'camera-starting';
+
   if (live) return null;
 
   if (busy) {
@@ -137,4 +139,15 @@ function StageCta({ engine, snap, live, busy, reducedMotion }: StageCtaProps) {
       <p className="stage-note">Video stays on this device. Nothing is uploaded.</p>
     </div>
   );
+}
+
+function ErrorBanner({ snap }: { snap: EngineSnapshot }) {
+  return (
+    <>
+      {snap.error && (
+        <p className="stage-error" role="alert">
+          {snap.error}
+        </p>
+      )}
+    </>);
 }

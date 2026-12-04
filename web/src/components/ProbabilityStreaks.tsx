@@ -1,8 +1,6 @@
-import type { EngineSnapshot } from '../engine/engine';
 import { GESTURES, READOUT_ORDER, type BaseLabel } from '../config';
 import Maybe from '../maybe';
-
-type CustomGesture = EngineSnapshot['customs'][number];
+import type { EngineSnapshot } from '../engine/engine';
 
 interface StreakItem {
   key: string;
@@ -15,51 +13,11 @@ interface StreakItem {
   markPct?: number;
 }
 
-const scaleSimilarity = (value: number): number =>
-  Math.max(0, Math.min(1, (value - 0.5) / 0.5));
-
-const probabilityFor = (snap: EngineSnapshot, label: string): number => {
-    return Maybe.of(snap.meta?.labels)
-    .map((labels) => labels.indexOf(label))
-    .filter((i) => i >= 0)
-    .map((i) => snap.probs?.[i])
-    .orElseGet(0);
-}
-
-const toBaseStreak = (label: BaseLabel, snap: EngineSnapshot): StreakItem => {
-  const p = probabilityFor(snap, label);
-  const gesture = GESTURES[label];
-
-  return {
-    key: label,
-    name: gesture.name,
-    does: gesture.does,
-    fill: p,
-    displayValue: snap.probs ? p.toFixed(2) : '–',
-    active: snap.active === label && snap.handPresent,
-  };
-}
-
-const toCustomStreak = (gesture: CustomGesture, snap: EngineSnapshot): StreakItem  => {
-  const s = snap.customSims[gesture.id] ?? 0;
-
-  return {
-    key: gesture.id,
-    name: gesture.name,
-    does: `similarity, needs ${gesture.threshold.toFixed(2)}`,
-    fill: scaleSimilarity(s),
-    displayValue: snap.probs ? s.toFixed(2) : '–',
-    active: snap.active === `custom:${gesture.id}` && snap.handPresent,
-    custom: true,
-    markPct: ((gesture.threshold - 0.5) / 0.5) * 100,
-  };
-}
-
 export function ProbabilityStreaks({ snap }: { snap: EngineSnapshot }) {
   const waiting = !snap.probs;
   const streaks: StreakItem[] = [
-    ...READOUT_ORDER.map((label) => toBaseStreak(label, snap)),
-    ...snap.customs.map((gesture) => toCustomStreak(gesture, snap)),
+    ...READOUT_ORDER.map((label) => toBaseStreak(snap, label)),
+    ...snap.customs.map((gesture) => toCustomStreak(snap, gesture)),
   ];
 
   return (
@@ -100,4 +58,44 @@ function StreakRow({ item }: { item: StreakItem }) {
       <span className="streak-value">{item.displayValue}</span>
     </li>
   );
+}
+
+const scaleSimilarity = (value: number): number =>
+  Math.max(0, Math.min(1, (value - 0.5) / 0.5));
+
+const probabilityFor = (snap: EngineSnapshot, label: string): number => {
+  return Maybe.of(snap.meta?.labels)
+    .map((labels) => labels.indexOf(label))
+    .filter((i) => i >= 0)
+    .map((i) => snap.probs?.[i])
+    .orElseGet(0);
+}
+
+const toBaseStreak = (snap: EngineSnapshot, label: BaseLabel): StreakItem => {
+  const p = probabilityFor(snap, label);
+  const gesture = GESTURES[label];
+
+  return {
+    key: label,
+    name: gesture.name,
+    does: gesture.does,
+    fill: p,
+    displayValue: snap.probs ? p.toFixed(2) : '–',
+    active: snap.active === label && snap.handPresent,
+  };
+}
+
+const toCustomStreak = (snap: EngineSnapshot, gesture: EngineSnapshot['customs'][number]): StreakItem  => {
+  const s = snap.customSims[gesture.id] ?? 0;
+
+  return {
+    key: gesture.id,
+    name: gesture.name,
+    does: `similarity, needs ${gesture.threshold.toFixed(2)}`,
+    fill: scaleSimilarity(s),
+    displayValue: snap.probs ? s.toFixed(2) : '–',
+    active: snap.active === `custom:${gesture.id}` && snap.handPresent,
+    custom: true,
+    markPct: ((gesture.threshold - 0.5) / 0.5) * 100,
+  };
 }

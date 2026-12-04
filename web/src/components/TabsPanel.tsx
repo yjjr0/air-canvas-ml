@@ -4,6 +4,10 @@ import { GestureGuide } from './GestureGuide';
 import { TeachPanel } from './TeachPanel';
 import { AirCanvasEngine, EngineSnapshot } from '../engine/engine';
 
+interface TabsPanelProps {
+  engine: AirCanvasEngine | null;
+  snap: EngineSnapshot;
+}
 
 type Tab = 'gestures' | 'teach' | 'collect';
 const TABS: { id: Tab; label: string }[] = [
@@ -12,7 +16,7 @@ const TABS: { id: Tab; label: string }[] = [
     { id: 'collect', label: 'Collect data' },
 ];
 
-export function TabsPanel({ engine, snap }: { engine: AirCanvasEngine | null; snap: EngineSnapshot }) {
+export function TabsPanel({ engine, snap }: TabsPanelProps) {
     const changeTab = () => {
         const hash = window.location.hash.slice(1);
         return hash === 'teach' || hash === 'collect' ? hash : 'gestures';
@@ -31,7 +35,7 @@ export function TabsPanel({ engine, snap }: { engine: AirCanvasEngine | null; sn
     );
 }
 
-function TabsSelector({tab, setTab }: { tab: Tab; setTab: (tab: Tab) => void }) {
+function TabsSelector({ tab, setTab }: { tab: Tab; setTab: (tab: Tab) => void }) {
     const onTabKey = (ev: ReactKeyboardEvent<HTMLButtonElement>) => {
         const i = TABS.findIndex((t) => t.id === tab);
         const next = ev.key === 'ArrowRight' ? (i + 1) % TABS.length : ev.key === 'ArrowLeft' ? (i - 1 + TABS.length) % TABS.length : -1;
